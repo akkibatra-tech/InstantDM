@@ -1,5 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../domain/entities/session_entity.dart';
+import '../../domain/entities/session_entity.dart';
 import '../../data/datasources/session_websocket_datasource.dart';
 
 final sessionWsDatasourceProvider = Provider<SessionWebSocketDatasource>((ref) {

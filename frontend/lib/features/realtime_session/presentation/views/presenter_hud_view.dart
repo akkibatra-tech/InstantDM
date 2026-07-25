@@ -5,7 +5,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../controllers/presenter_session_controller.dart';
-import '../domain/entities/session_entity.dart';
+import '../../domain/entities/session_entity.dart';
 
 class PresenterHudView extends ConsumerWidget {
   const PresenterHudView({super.key});
@@ -21,7 +21,7 @@ class PresenterHudView extends ConsumerWidget {
         title: Row(
           children: [
             Container(
-              padding: AppSpacing.px12,
+              padding: AppSpacing.p12,
               decoration: BoxDecoration(
                 color: AppColors.success.withOpacity(0.2),
                 borderRadius: AppRadius.r8,
@@ -39,7 +39,7 @@ class PresenterHudView extends ConsumerWidget {
             ),
             AppSpacing.gap12,
             Container(
-              padding: AppSpacing.px12,
+              padding: AppSpacing.p12,
               decoration: BoxDecoration(
                 color: AppColors.primary.withOpacity(0.2),
                 borderRadius: AppRadius.r8,

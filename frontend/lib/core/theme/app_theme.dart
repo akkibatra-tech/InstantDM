@@ -16,7 +16,7 @@ abstract class AppTheme {
         error: AppColors.error,
       ),
       textTheme: AppTypography.textTheme(AppColors.darkTextPrimary),
-      cardTheme: const CardTheme(
+      cardTheme: const CardThemeData(
         color: AppColors.darkSurface,
         elevation: 0,
         shape: RoundedRectangleBorder(
@@ -44,7 +44,7 @@ abstract class AppTheme {
         error: AppColors.error,
       ),
       textTheme: AppTypography.textTheme(AppColors.lightTextPrimary),
-      cardTheme: const CardTheme(
+      cardTheme: const CardThemeData(
         color: AppColors.lightSurface,
         elevation: 0,
         shape: RoundedRectangleBorder(

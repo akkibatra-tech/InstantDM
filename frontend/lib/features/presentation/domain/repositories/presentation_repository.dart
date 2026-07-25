@@ -1,4 +1,4 @@
-import 'entities/presentation_entity.dart';
+import '../entities/presentation_entity.dart';
 
 abstract class PresentationRepository {
   Future<List<PresentationEntity>> getPresentations({

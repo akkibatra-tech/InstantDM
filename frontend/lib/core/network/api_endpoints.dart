@@ -23,4 +23,5 @@ abstract class ApiEndpoints {
   // Analytics & Billing
   static const String analyticsOverview = '/analytics/overview';
   static const String billingSubscription = '/billing/subscription';
+  static const String presentations = '/automations';
 }

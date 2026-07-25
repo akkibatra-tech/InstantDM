@@ -1,4 +1,4 @@
-import '../domain/entities/presentation_entity.dart';
+import '../../domain/entities/presentation_entity.dart';
 
 enum PresentationStateStatus { initial, loading, success, error }
 
