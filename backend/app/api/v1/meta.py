@@ -83,11 +83,71 @@ async def handle_meta_webhook(
     request: Request,
     x_hub_signature_256: Optional[str] = Header(None, alias="X-Hub-Signature-256"),
 ):
-    """Meta Webhook POST Event Ingestion Handler with SHA256 Signature Verification."""
+    """Meta Webhook POST Event Ingestion Handler with Signature & Rule Execution Engine."""
     body_bytes = await request.body()
 
-    # In production, verify SHA256 signature
-    # if not verify_webhook_signature(body_bytes, x_hub_signature_256 or ""):
-    #     raise HTTPException(status_code=403, detail="Invalid webhook signature.")
+    # Optional SHA256 Signature verification if header provided
+    if x_hub_signature_256:
+        if not verify_webhook_signature(body_bytes, x_hub_signature_256):
+            raise HTTPException(status_code=403, detail="Invalid Meta webhook signature.")
 
-    return {"status": "EVENT_RECEIVED"}
+    try:
+        payload = await request.json()
+    except Exception as e:
+        return {"status": "EVENT_RECEIVED", "error": str(e), "triggered_actions": []}
+
+    from app.api.v1 import automations
+    from app.engine.rule_evaluator import evaluate_automation_rule
+
+    triggered_actions = []
+    
+    # Extract event data (Meta format or simplified demo format)
+    entry_list = payload.get("entry", [])
+    if isinstance(entry_list, dict):
+        entry_list = [entry_list]
+
+    if not entry_list and "text" in payload:
+        # Simplified simulation format
+        event_data = {
+            "event_type": payload.get("event_type", "comment"),
+            "text": payload.get("text", ""),
+            "user_name": payload.get("user_name", "InstagramUser"),
+            "user_username": payload.get("user_username", "insta_user"),
+            "post_id": payload.get("post_id", "post_123"),
+        }
+        for rule in automations.MOCK_AUTOMATIONS_DB:
+            result = evaluate_automation_rule(rule, event_data)
+            if result:
+                rule["dms_sent_count"] = rule.get("dms_sent_count", 0) + 1
+                triggered_actions.append(result)
+    else:
+        # Full Meta Graph API Webhook structure
+        for entry in entry_list:
+            if not isinstance(entry, dict):
+                continue
+            for change in entry.get("changes", []):
+                if not isinstance(change, dict):
+                    continue
+                value = change.get("value", {})
+                comment_text = value.get("text", "")
+                sender_name = value.get("from", {}).get("username", "creator_fan")
+                
+                event_data = {
+                    "event_type": "comment",
+                    "text": comment_text,
+                    "user_name": sender_name,
+                    "user_username": sender_name,
+                    "post_id": value.get("media", {}).get("id", "media_999"),
+                }
+                
+                for rule in automations.MOCK_AUTOMATIONS_DB:
+                    result = evaluate_automation_rule(rule, event_data)
+                    if result:
+                        rule["dms_sent_count"] = rule.get("dms_sent_count", 0) + 1
+                        triggered_actions.append(result)
+
+    return {
+        "status": "EVENT_RECEIVED",
+        "processed_events": len(triggered_actions),
+        "triggered_actions": triggered_actions
+    }

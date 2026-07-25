@@ -24,7 +24,8 @@ def replace_variables(template_text: str, context: Dict[str, Any]) -> str:
         "post.id": context.get("post_id", ""),
     }
     for var_key, var_val in variable_map.items():
-        pattern = re.compile(rf"\{\{\s*{var_key}\s*\}\}", re.IGNORECASE)
+        pattern_str = r"\{\{\s*" + re.escape(var_key) + r"\s*\}\}"
+        pattern = re.compile(pattern_str, re.IGNORECASE)
         result = pattern.sub(str(var_val), result)
     return result
 
@@ -77,7 +78,7 @@ def evaluate_automation_rule(rule: Dict[str, Any], event_data: Dict[str, Any]) -
 
     # 3. Payload Assembly & Variable Interpolation
     response_payload = rule.get("response_payload", {})
-    raw_message = response_payload.get("text", "Thanks for reaching out!")
+    raw_message = response_payload.get("text") or rule.get("response_text") or "Thanks for reaching out!"
     final_message = replace_variables(raw_message, event_data)
 
     return {

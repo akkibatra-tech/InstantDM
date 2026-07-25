@@ -48,6 +48,5 @@ async def create_automation(payload: CreateAutomationRequest):
 
 @router.delete("/{automation_id}")
 async def delete_automation(automation_id: str):
-    global MOCK_AUTOMATIONS_DB
-    MOCK_AUTOMATIONS_DB = [a for a in MOCK_AUTOMATIONS_DB if a["id"] != automation_id]
+    MOCK_AUTOMATIONS_DB[:] = [a for a in MOCK_AUTOMATIONS_DB if a["id"] != automation_id]
     return {"status": "success", "message": f"Automation {automation_id} deleted."}
