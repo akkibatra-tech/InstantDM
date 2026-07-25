@@ -50,3 +50,8 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   generate: true
+
+  assets:
+    - assets/images/
+    - assets/images/logo.png
+    - assets/images/app_icon.png

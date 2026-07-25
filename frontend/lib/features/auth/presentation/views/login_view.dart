@@ -57,7 +57,27 @@ class _LoginViewState extends ConsumerState<LoginView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                AppSpacing.gap32,
+                Center(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: Image.asset(
+                      'assets/images/logo.png',
+                      width: 80,
+                      height: 80,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) => Container(
+                        width: 80,
+                        height: 80,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary,
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: const Icon(Icons.bolt_rounded, size: 44, color: Colors.white),
+                      ),
+                    ),
+                  ),
+                ),
+                AppSpacing.gap24,
                 const Text(
                   'Welcome Back to InstantDM',
                   style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
