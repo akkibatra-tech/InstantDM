@@ -1,0 +1,44 @@
+# Environment variables & secrets
+.env
+.env.local
+*.env
+
+# Python / FastAPI
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+.venv/
+venv/
+ENV/
+
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugin-dependencies
+.packages
+build/
+frontend/build/
+.pub-cache/
+.pub/
+
+# IDE / Editor config
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Docker data / volumes
+*.log
+postgres_data/
+redis_data/
+rabbitmq_data/
+minio_data/
+meili_data/

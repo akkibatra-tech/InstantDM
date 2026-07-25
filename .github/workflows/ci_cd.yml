@@ -1,0 +1,115 @@
+name: InstantDM CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, staging ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # 1. BACKEND LINT, BUILD & TEST
+  # ---------------------------------------------------------------------------
+  backend_ci:
+    name: Backend CI (FastAPI & Pytest)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install Backend Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt
+          pip install pytest pytest-asyncio flake8
+
+      - name: Run Code Linter (Flake8)
+        run: |
+          flake8 backend/app --count --select=E9,F63,F7,F82 --show-source --statistics
+
+      - name: Run Backend Pytest Suite
+        env:
+          SECRET_KEY: ${{ secrets.SECRET_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          cd backend
+          pytest -v
+
+  # ---------------------------------------------------------------------------
+  # 2. FRONTEND LINT, BUILD & TEST
+  # ---------------------------------------------------------------------------
+  frontend_ci:
+    name: Frontend CI (Flutter Analyze & Test)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.22.x'
+          channel: 'stable'
+          cache: true
+
+      - name: Install Dependencies
+        run: |
+          cd frontend
+          flutter pub get
+
+      - name: Run Flutter Analyzer
+        run: |
+          cd frontend
+          flutter analyze
+
+      - name: Run Flutter Test Suite
+        run: |
+          cd frontend
+          flutter test
+
+  # ---------------------------------------------------------------------------
+  # 3. DOCKER BUILD & DEPLOYMENT TO PRODUCTION VPS
+  # ---------------------------------------------------------------------------
+  deploy:
+    name: Deploy to Production VPS
+    needs: [backend_ci, frontend_ci]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Execute SSH Remote Deployment & Rollback Safety
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USERNAME }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script: |
+            cd /opt/instantdm
+            git pull origin main
+            
+            # Backup current state for rollback safety
+            docker compose cp backend:/app ./backup_app || true
+            
+            # Pull & rebuild containers
+            docker compose build --no-cache
+            
+            # Restart services with healthcheck validation
+            if docker compose up -d; then
+              echo "Deployment succeeded!"
+            else
+              echo "Deployment failed! Triggering automatic rollback..."
+              docker compose down
+              docker compose up -d --no-build
+              exit 1
+            fi

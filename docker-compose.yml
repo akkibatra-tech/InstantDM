@@ -1,0 +1,180 @@
+version: '3.8'
+
+services:
+  # ---------------------------------------------------------------------------
+  # 1. POSTGRESQL DATABASE
+  # ---------------------------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    container_name: instantdm_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-instantdm}
+      POSTGRES_USER: ${POSTGRES_USER:-instantdm_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-instantdm_secure_password_2026}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-instantdm_user} -d ${POSTGRES_DB:-instantdm}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - instantdm_net
+
+  # ---------------------------------------------------------------------------
+  # 2. REDIS CACHE & PUBSUB
+  # ---------------------------------------------------------------------------
+  redis:
+    image: redis:7-alpine
+    container_name: instantdm_redis
+    restart: unless-stopped
+    command: redis-server --requirepass ${REDIS_PASSWORD:-redis_secure_password_2026} --appendonly yes
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-redis_secure_password_2026}", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - instantdm_net
+
+  # ---------------------------------------------------------------------------
+  # 3. RABBITMQ MESSAGE BROKER
+  # ---------------------------------------------------------------------------
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: instantdm_rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-admin}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-rabbitmq_secure_password_2026}
+    ports:
+      - "${RABBITMQ_PORT:-5672}:5672"
+      - "${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - instantdm_net
+
+  # ---------------------------------------------------------------------------
+  # 4. MINIO OBJECT STORAGE
+  # ---------------------------------------------------------------------------
+  minio:
+    image: minio/minio:latest
+    container_name: instantdm_minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minio_admin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minio_secure_password_2026}
+    ports:
+      - "${MINIO_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - instantdm_net
+
+  # ---------------------------------------------------------------------------
+  # 5. MEILISEARCH SEARCH ENGINE
+  # ---------------------------------------------------------------------------
+  meilisearch:
+    image: getmeili/meilisearch:v1.6
+    container_name: instantdm_meilisearch
+    restart: unless-stopped
+    environment:
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:-meili_secure_master_key_2026}
+      MEILI_ENV: development
+    ports:
+      - "${MEILI_PORT:-7700}:7700"
+    volumes:
+      - meili_data:/meili_data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:7700/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - instantdm_net
+
+  # ---------------------------------------------------------------------------
+  # 6. FASTAPI BACKEND APP CONTAINER (MODULAR MONOLITH)
+  # ---------------------------------------------------------------------------
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: instantdm_backend
+    restart: unless-stopped
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-instantdm_user}:${POSTGRES_PASSWORD:-instantdm_secure_password_2026}@postgres:5432/${POSTGRES_DB:-instantdm}
+      - REDIS_URL=redis://:${REDIS_PASSWORD:-redis_secure_password_2026}@redis:6379/0
+      - RABBITMQ_URL=amqp://${RABBITMQ_DEFAULT_USER:-admin}:${RABBITMQ_DEFAULT_PASS:-rabbitmq_secure_password_2026}@rabbitmq:5672/
+      - MINIO_URL=http://minio:9000
+      - MEILI_URL=http://meilisearch:7700
+      - SECRET_KEY=${SECRET_KEY:-instantdm_jwt_secret_key_super_secure_32bytes_min!}
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      meilisearch:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - instantdm_net
+
+  # ---------------------------------------------------------------------------
+  # 8. NGINX REVERSE PROXY / API GATEWAY
+  # ---------------------------------------------------------------------------
+  nginx:
+    image: nginx:alpine
+    container_name: instantdm_nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - instantdm_net
+
+volumes:
+  postgres_data:
+  redis_data:
+  rabbitmq_data:
+  minio_data:
+  meili_data:
+
+networks:
+  instantdm_net:
+    driver: bridge
