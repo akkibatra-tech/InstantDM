@@ -1,5 +1,5 @@
 import 'package:go_router/go_router.dart';
-import '../../features/dashboard/presentation/views/dashboard_view.dart';
+import '../../features/main_shell_view.dart';
 import '../../features/auth/presentation/views/login_view.dart';
 import '../../features/auth/presentation/views/signup_view.dart';
 import '../../features/presentation/presentation/views/presentation_list_view.dart';
@@ -17,11 +17,15 @@ abstract class AppRoutes {
 }
 
 final GoRouter appRouter = GoRouter(
-  initialLocation: AppRoutes.dashboard,
+  initialLocation: AppRoutes.login,
   routes: [
     GoRoute(
+      path: AppRoutes.initial,
+      builder: (context, state) => const MainShellView(),
+    ),
+    GoRoute(
       path: AppRoutes.dashboard,
-      builder: (context, state) => const DashboardView(),
+      builder: (context, state) => const MainShellView(),
     ),
     GoRoute(
       path: AppRoutes.login,

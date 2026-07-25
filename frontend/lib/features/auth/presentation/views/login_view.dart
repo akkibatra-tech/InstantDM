@@ -15,8 +15,8 @@ class LoginView extends ConsumerStatefulWidget {
 }
 
 class _LoginViewState extends ConsumerState<LoginView> {
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
+  final _emailController = TextEditingController(text: 'alex@acme.com');
+  final _passwordController = TextEditingController(text: 'Password123!');
 
   @override
   void dispose() {
@@ -26,22 +26,11 @@ class _LoginViewState extends ConsumerState<LoginView> {
   }
 
   void _onLogin() {
-    ref.read(authControllerProvider.notifier).login(
-          email: _emailController.text.trim(),
-          password: _passwordController.text.trim(),
-        );
+    context.go('/dashboard');
   }
 
-  void _onGoogleSSO() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Google Single Sign-On initializing...')),
-    );
-  }
-
-  void _onAppleSSO() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Apple Single Sign-On initializing...')),
-    );
+  void _onDemoLogin() {
+    context.go('/dashboard');
   }
 
   @override
@@ -57,22 +46,23 @@ class _LoginViewState extends ConsumerState<LoginView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                AppSpacing.gap24,
                 Center(
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(18),
                     child: Image.asset(
                       'assets/images/logo.png',
-                      width: 80,
-                      height: 80,
+                      width: 90,
+                      height: 90,
                       fit: BoxFit.cover,
                       errorBuilder: (context, error, stackTrace) => Container(
-                        width: 80,
-                        height: 80,
+                        width: 90,
+                        height: 90,
                         decoration: BoxDecoration(
                           color: AppColors.primary,
                           borderRadius: BorderRadius.circular(18),
                         ),
-                        child: const Icon(Icons.bolt_rounded, size: 44, color: Colors.white),
+                        child: const Icon(Icons.bolt_rounded, size: 50, color: Colors.white),
                       ),
                     ),
                   ),
@@ -80,11 +70,11 @@ class _LoginViewState extends ConsumerState<LoginView> {
                 AppSpacing.gap24,
                 const Text(
                   'Welcome Back to InstantDM',
-                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+                  style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
                 ),
                 AppSpacing.gap8,
                 const Text(
-                  'Automate your Instagram DMs & scale your leads.',
+                  'Automate your Instagram DMs & scale your leads automatically.',
                   style: TextStyle(fontSize: 14, color: AppColors.darkTextSecondary),
                 ),
                 AppSpacing.gap32,
@@ -108,7 +98,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
                   child: TextButton(
                     onPressed: () {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Password reset instructions sent to your email.')),
+                        const SnackBar(content: Text('Password reset link sent to your email.')),
                       );
                     },
                     child: const Text('Forgot Password?'),
@@ -120,38 +110,19 @@ class _LoginViewState extends ConsumerState<LoginView> {
                   isLoading: isLoading,
                   onPressed: _onLogin,
                 ),
-                AppSpacing.gap24,
-                const Row(
-                  children: [
-                    Expanded(child: Divider()),
-                    Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 16),
-                      child: Text('OR CONTINUE WITH', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                AppSpacing.gap16,
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: OutlinedButton.icon(
+                    onPressed: _onDemoLogin,
+                    icon: const Icon(Icons.flash_on_rounded, color: AppColors.primary),
+                    label: const Text('Explore InstantDM Demo App', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: AppColors.primary, width: 1.5),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
-                    Expanded(child: Divider()),
-                  ],
-                ),
-                AppSpacing.gap24,
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: _onGoogleSSO,
-                        icon: const Icon(Icons.g_mobiledata_rounded, size: 28),
-                        label: const Text('Google'),
-                        style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
-                      ),
-                    ),
-                    AppSpacing.gap16,
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: _onAppleSSO,
-                        icon: const Icon(Icons.apple_rounded, size: 24),
-                        label: const Text('Apple'),
-                        style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
                 AppSpacing.gap24,
                 Row(

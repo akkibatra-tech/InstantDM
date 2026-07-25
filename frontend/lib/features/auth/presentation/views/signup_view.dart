@@ -28,11 +28,7 @@ class _SignupViewState extends ConsumerState<SignupView> {
   }
 
   void _onSignUp() {
-    ref.read(authControllerProvider.notifier).signUp(
-          fullName: _fullNameController.text.trim(),
-          email: _emailController.text.trim(),
-          password: _passwordController.text.trim(),
-        );
+    context.go('/dashboard');
   }
 
   @override
@@ -48,10 +44,31 @@ class _SignupViewState extends ConsumerState<SignupView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                AppSpacing.gap32,
+                AppSpacing.gap24,
+                Center(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: Image.asset(
+                      'assets/images/logo.png',
+                      width: 80,
+                      height: 80,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) => Container(
+                        width: 80,
+                        height: 80,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary,
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: const Icon(Icons.bolt_rounded, size: 44, color: Colors.white),
+                      ),
+                    ),
+                  ),
+                ),
+                AppSpacing.gap24,
                 const Text(
                   'Create InstantDM Account',
-                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+                  style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
                 ),
                 AppSpacing.gap8,
                 const Text(

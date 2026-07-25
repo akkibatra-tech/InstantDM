@@ -42,3 +42,5 @@ redis_data/
 rabbitmq_data/
 minio_data/
 meili_data/
+
+*.apk
