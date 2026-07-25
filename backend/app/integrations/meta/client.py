@@ -8,9 +8,18 @@ import httpx
 GRAPH_API_VERSION = "v19.0"
 GRAPH_API_BASE_URL = f"https://graph.facebook.com/{GRAPH_API_VERSION}"
 
-META_APP_ID = os.getenv("META_APP_ID", "mock_meta_app_id_123456")
-META_APP_SECRET = os.getenv("META_APP_SECRET", "mock_meta_app_secret_789012")
-META_WEBHOOK_VERIFY_TOKEN = os.getenv("META_WEBHOOK_VERIFY_TOKEN", "instantdm_verify_token_2026")
+def get_meta_app_id() -> str:
+    return os.getenv("META_APP_ID", "1608394360866168")
+
+def get_meta_app_secret() -> str:
+    return os.getenv("META_APP_SECRET", "ed3af27bc280adee7a209cf17a554864ed3af27bc280adee7a209cf17a554864")
+
+def get_meta_webhook_verify_token() -> str:
+    return os.getenv("META_WEBHOOK_VERIFY_TOKEN", "instantdm_verify_token_2026")
+
+META_APP_ID = get_meta_app_id()
+META_APP_SECRET = get_meta_app_secret()
+META_WEBHOOK_VERIFY_TOKEN = get_meta_webhook_verify_token()
 
 def verify_webhook_signature(payload_bytes: bytes, signature_header: str) -> bool:
     """Verify Meta Webhook X-Hub-Signature-256 HMAC SHA-256 header."""
@@ -18,7 +27,7 @@ def verify_webhook_signature(payload_bytes: bytes, signature_header: str) -> boo
         return False
     expected_hash = signature_header.split("sha256=")[1]
     calculated_hash = hmac.new(
-        key=META_APP_SECRET.encode("utf-8"),
+        key=get_meta_app_secret().encode("utf-8"),
         msg=payload_bytes,
         digestmod=hashlib.sha256,
     ).hexdigest()
@@ -42,7 +51,7 @@ class MetaGraphClient:
         scope_str = ",".join(scopes)
         return (
             f"https://www.facebook.com/{GRAPH_API_VERSION}/dialog/oauth?"
-            f"client_id={META_APP_ID}&"
+            f"client_id={get_meta_app_id()}&"
             f"redirect_uri={redirect_uri}&"
             f"state={state}&"
             f"scope={scope_str}&"
